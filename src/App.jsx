@@ -17,10 +17,11 @@ import { CATEGORIES, THEMES } from './themes';
 import { downloadCardPng, shareCardNative } from './utils/exportCard';
 
 const TOKENS_KEY = 'resolve_2027_edit_tokens';
+const REACTIONS_KEY = 'resolve_2027_reactions';
 
-function loadEditTokens() {
+function loadJsonStorage(key) {
   try {
-    return JSON.parse(localStorage.getItem(TOKENS_KEY) || '{}');
+    return JSON.parse(localStorage.getItem(key) || '{}');
   } catch {
     return {};
   }
@@ -38,9 +39,9 @@ export default function App() {
   const [remixDraft, setRemixDraft] = useState(null);
   const [editingCard, setEditingCard] = useState(null);
   const [selectedCard, setSelectedCard] = useState(null);
-  const [editTokens, setEditTokens] = useState(loadEditTokens);
+  const [editTokens, setEditTokens] = useState(() => loadJsonStorage(TOKENS_KEY));
   const [toast, setToast] = useState('');
-  const [reactedIds, setReactedIds] = useState({});
+  const [reactedIds, setReactedIds] = useState(() => loadJsonStorage(REACTIONS_KEY));
 
   const showToast = useCallback((msg) => {
     setToast(msg);
@@ -76,7 +77,13 @@ export default function App() {
     const key = `${id}:${type}`;
     if (type !== 'downloads' && reactedIds[key]) return;
 
-    setReactedIds((prev) => ({ ...prev, [key]: true }));
+    if (type !== 'downloads') {
+      setReactedIds((prev) => {
+        const next = { ...prev, [key]: true };
+        localStorage.setItem(REACTIONS_KEY, JSON.stringify(next));
+        return next;
+      });
+    }
     setResolutions((prev) =>
       prev.map((item) => (item.id === id ? { ...item, [type]: (item[type] || 0) + 1 } : item))
     );
